@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AddMe</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --background: #f8fafc;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+            --text-light: #64748b;
+            --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        }
+
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--background);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+            margin-bottom: 100px;
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--text);
+            font-size: 2rem;
+            font-weight: 800;
+            margin-bottom: 24px;
+            letter-spacing: -0.05em;
+            background: linear-gradient(to right, var(--primary), #3b82f6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Lista de Tareas */
+        .task-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .task-card {
+            background: var(--card-bg);
+            padding: 16px;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            border: 1px solid #e2e8f0;
+            transition: transform 0.2s;
+        }
+
+        .task-card:hover {
+            transform: translateY(-2px);
+        }
+
+        .task-desc {
+            font-size: 1rem;
+            line-height: 1.5;
+            margin-bottom: 10px;
+            word-break: break-word;
+        }
+
+        .task-desc a {
+            color: var(--primary);
+            text-decoration: underline;
+        }
+
+        /* Badges / Etiquetas */
+        .badges-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 10px;
+        }
+
+        .badge {
+            font-size: 0.75rem;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-weight: 600;
+        }
+
+        .badge-provider { background: #fee2e2; color: #991b1b; }
+        .badge-section { background: #dbeafe; color: #1e40af; }
+        .badge-deadline { background: #fef3c7; color: #92400e; }
+
+        .task-dates {
+            font-size: 0.7rem;
+            color: var(--text-light);
+            border-top: 1px solid #f1f5f9;
+            padding-top: 8px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        /* Botón Central Flotante */
+        .fab-container {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+        }
+
+        .fab-btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            font-size: 32px;
+            cursor: pointer;
+            box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .fab-btn:hover {
+            background-color: var(--primary-hover);
+            transform: scale(1.05);
+        }
+
+        .fab-btn.active {
+            transform: rotate(135deg);
+            background-color: #ef4444;
+            box-shadow: 0 10px 15px -3px rgba(239, 68, 68, 0.4);
+        }
+
+        /* Modal / Campo de Texto Desplegable */
+        .input-modal {
+            position: fixed;
+            bottom: 110px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            width: calc(100% - 40px);
+            max-width: 460px;
+            background: white;
+            padding: 16px;
+            border-radius: 16px;
+            box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.15);
+            border: 1px solid #e2e8f0;
+            display: none;
+            opacity: 0;
+            transition: all 0.3s ease;
+        }
+
+        .input-modal.show {
+            display: block;
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .input-modal input {
+            width: 100%;
+            border: 1px solid #cbd5e1;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 1rem;
+            box-sizing: border-box;
+            outline: none;
+            margin-bottom: 10px;
+        }
+
+        .input-modal input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .hint {
+            font-size: 0.75rem;
+            color: var(--text-light);
+            text-align: left;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>AddMe</h1>
+        <div class="task-list" id="taskList">
+            <!-- Las tareas aparecerán aquí -->
+        </div>
+    </div>
+
+    <!-- Modal de Entrada -->
+    <div class="input-modal" id="inputModal">
+        <input type="text" id="taskInput" placeholder="Ej: Revisar contrato #Abogados @Legales el 14/8 https://google.com" autocomplete="off">
+        <div class="hint">Usa <b>#</b> para proveedor, <b>@</b> para sección, una fecha (<b>D/M</b>) y URLs libres. Pulsa Enter para guardar.</div>
+    </div>
+
+    <!-- Botón Flotante "+" -->
+    <div class="fab-container">
+        <button class="fab-btn" id="fabBtn">+</button>
+    </div>
+
+    <script>
+        const fabBtn = document.getElementById('fabBtn');
+        const inputModal = document.getElementById('inputModal');
+        const taskInput = document.getElementById('taskInput');
+        const taskList = document.getElementById('taskList');
+
+        // Alternar el modal al pulsar el botón "+"
+        fabBtn.addEventListener('click', () => {
+            const isOpen = inputModal.classList.contains('show');
+            if (isOpen) {
+                closeModal();
+            } else {
+                openModal();
+            }
+        });
+
+        function openModal() {
+            inputModal.classList.add('show');
+            fabBtn.classList.add('active');
+            taskInput.focus();
+        }
+
+        function closeModal() {
+            inputModal.classList.remove('show');
+            fabBtn.classList.remove('active');
+            taskInput.value = '';
+        }
+
+        // Escuchar la tecla Enter en el input
+        taskInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && taskInput.value.trim() !== '') {
+                crearTarea(taskInput.value);
+                closeModal();
+            }
+        });
+
+        // Cerrar modal si se hace clic fuera
+        document.addEventListener('click', (e) => {
+            if (!inputModal.contains(e.target) && !fabBtn.contains(e.target)) {
+                closeModal();
+            }
+        });
+
+        // Función Core: Procesamiento y creación de la tarea
+        function crearTarea(textoRaw) {
+            const añoActual = 2026;
+            
+            // Generar fecha de creación automática (DD/MM/YYYY)
+            const hoy = new Date();
+            const fechaCreacion = `${String(hoy.getDate()).padStart(2, '0')}/${String(hoy.getMonth() + 1).padStart(2, '0')}/${hoy.getFullYear()}`;
+
+            // 1. Extraer Proveedor (#proveedor)
+            const proveedorMatch = textoRaw.match(/#(\w+)/);
+            const proveedor = proveedorMatch ? proveedorMatch[1] : null;
+
+            // 2. Extraer Sección (@seccion)
+            const seccionMatch = textoRaw.match(/@(\w+)/);
+            const seccion = seccionMatch ? seccionMatch[1] : null;
+
+            // 3. Extraer y formatear Fecha Límite (D/M o DD/MM)
+            const fechaMatch = textoRaw.match(/\b(\d{1,2})\/(\d{1,2})\b/);
+            let fechaLimite = null;
+            if (fechaMatch) {
+                const dia = fechaMatch[1].padStart(2, '0');
+                const mes = fechaMatch[2].padStart(2, '0');
+                fechaLimite = `${dia}/${mes}/${añoActual}`;
+            }
+
+            // 4. Limpiar el texto (eliminar los comandos para la descripción limpia)
+            let descripcionLimpia = textoRaw
+                .replace(/#\w+/, '')
+                .replace(/@\w+/, '')
+                .replace(/\b\d{1,2}\/\d{1,2}\b/, '')
+                .trim();
+
+            // 5. Convertir URLs en enlaces clickables en la descripción
+            const urlRegex = /(https?:\/\/[^\s]+)/g;
+            descripcionLinter = descripcionLimpia.replace(urlRegex, (url) => {
+                return `<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`;
+            });
+
+            // Si la descripción quedó vacía por los comandos, dejamos un texto por defecto
+            if (!descripcionLimpia) descripcionLimpia = "Nueva Tarea";
+
+            // Renderizar la tarea en el DOM
+            renderTaskCard({
+                descripcion: descripcionLimpia,
+                proveedor,
+                seccion,
+                fechaCreacion,
+                fechaLimite
+            });
+        }
+
+        function renderTaskCard(task) {
+            const card = document.createElement('div');
+            card.className = 'task-card';
+
+            // Contenedor de Badges
+            let badgesHTML = '';
+            if (task.proveedor) badgesHTML += `<span class="badge badge-provider">#${task.proveedor}</span>`;
+            if (task.seccion) badgesHTML += `<span class="badge badge-section">@${task.seccion}</span>`;
+            if (task.fechaLimite) badgesHTML += `<span class="badge badge-deadline">Limite: ${task.fechaLimite}</span>`;
+
+            card.innerHTML = `
+                <div class="task-desc">${task.descripcion}</div>
+                <div class="badges-container">${badgesHTML}</div>
+                <div class="task-dates">
+                    <span>Creado: ${task.fechaCreacion}</span>
+                </div>
+            `;
+
+            // Insertar al principio de la lista (más recientes primero)
+            taskList.insertBefore(card, taskList.firstChild);
+        }
+    </script>
+</body>
+</html>
